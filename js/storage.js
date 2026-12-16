@@ -18,26 +18,7 @@
         targetLdl: 100
       },
       bpRecords: [],
-      medRegimen: [
-        {
-          id: "med-default-1",
-          name: "ยาลดความดันโลหิต (ตัวอย่าง: Amlodipine)",
-          dose: "5 mg (1 เม็ด)",
-          category: "bp",
-          slot: "เช้า",
-          instruction: "หลังอาหารเช้า (แก้ไขชื่อยาให้ตรงกับที่หมอสั่งได้)",
-          active: true
-        },
-        {
-          id: "med-default-2",
-          name: "ยาลดไขมัน LDL (ตัวอย่าง: Atorvastatin)",
-          dose: "20 mg (1 เม็ด)",
-          category: "ldl",
-          slot: "ก่อนนอน",
-          instruction: "ก่อนนอนวันละ 1 ครั้ง (แก้ไขชื่อยาให้ตรงกับที่หมอสั่งได้)",
-          active: true
-        }
-      ],
+      medRegimen: [],
       medLogs: {}, // { "YYYY-MM-DD": { "<medId>": { status: "taken"|"skipped", time: "08:15", note: "" } } }
       labRecords: []
     };
