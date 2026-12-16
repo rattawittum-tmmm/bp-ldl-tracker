@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สมุดบันทึกความดัน &amp; ยาประจำวัน (BP &amp; LDL Tracker)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header no-print">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">❤️</div>
+          <div>
+            <h1>สมุดบันทึกความดัน &amp; ยาประจำวัน</h1>
+            <p class="subtitle">ติดตามความดันโลหิต • การกินยา • ไขมัน LDL เพื่อส่งแพทย์ประจำตัว</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div class="profile-pill" title="สลับผู้ใช้งาน (แยกข้อมูลของแต่ละคน)">
+            <span>👤</span>
+            <select id="profile-switcher" aria-label="เลือกผู้ใช้งาน"></select>
+            <button type="button" id="btn-manage-profiles" class="btn btn-ghost btn-sm" style="padding:2px 8px;border-radius:999px;" title="เพิ่ม / จัดการผู้ใช้งานและรหัส PIN">
+              ⚙️
+            </button>
+          </div>
+          <button type="button" id="btn-theme-toggle" class="btn btn-ghost btn-sm" title="สลับโหมดมืด / โหมดสว่าง">
+            🌙 โหมดมืด
+          </button>
+          <button type="button" id="btn-load-demo" class="btn btn-ghost btn-sm" title="โหลดข้อมูลตัวอย่างเพื่อดูกราฟและรูปแบบรายงาน">
+            ✨ ข้อมูลตัวอย่าง
+          </button>
+          <button type="button" id="btn-quick-export" class="btn btn-primary btn-sm">
+            📤 ส่งรายงานให้หมอ
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Navigation Tabs -->
+      <nav class="tab-nav" role="tablist" aria-label="เมนูหลัก">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="bp">
+          <span class="tab-icon">🩺</span>
+          <span class="tab-label">บันทึกความดัน</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="meds">
+          <span class="tab-icon">💊</span>
+          <span class="tab-label">บันทึกการกินยา</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="ldl">
+          <span class="tab-icon">🧪</span>
+          <span class="tab-label">ผล LDL &amp; ข้อมูลส่วนตัว</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="history">
+          <span class="tab-icon">📈</span>
+          <span class="tab-label">กราฟ &amp; ประวัติ</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="export">
+          <span class="tab-icon">📤</span>
+          <span class="tab-label">ส่งออก รูป / PDF / LINE</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Tab Panels -->
+    <main class="main-content">
+      <!-- ==================== TAB 1: BLOOD PRESSURE ==================== -->
+      <section id="tab-bp" class="tab-panel active" role="tabpanel">
+        <div class="grid-two-col">
+          <!-- Left: BP Entry Form -->
+          <div class="card">
+            <div class="card-header">
+              <h2>🩺 บันทึกการวัดความดันวันนี้</h2>
+              <span id="bp-live-badge" class="badge badge-neutral">กรอกค่าเพื่อประเมินระดับ</span>
+            </div>
+            <form id="bp-form" class="form-stack">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="bp-date">วันที่วัด</label>
+                  <input type="date" id="bp-date" required />
+                </div>
+                <div class="form-group">
+                  <label for="bp-time">เวลาที่วัด</label>
+                  <input type="time" id="bp-time" required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>ช่วงเวลา</label>
+                <div class="segmented-group" id="bp-period-group">
+                  <button type="button" class="seg-btn active" data-period="morning">🌅 เช้า (หลังตื่น/ก่อนยา)</button>
+                  <button type="button" class="seg-btn" data-period="evening">🌙 เย็น / ก่อนนอน</button>
+                  <button type="button" class="seg-btn" data-period="other">🕒 ระหว่างวัน</button>
+                </div>
+                <input type="hidden" id="bp-period" value="morning" />
+              </div>
+
+              <div class="form-group">
+                <label>รูปแบบการวัด</label>
+                <div class="segmented-group segmented-2" id="bp-mode-group">
+                  <button type="button" class="seg-btn active" data-mode="double">🔄 วัด 2 ครั้ง (ห่าง 1 นาที • แนะนำ)</button>
+                  <button type="button" class="seg-btn" data-mode="single">1️⃣ วัด 1 ครั้ง</button>
+                </div>
+                <input type="hidden" id="bp-mode" value="double" />
+              </div>
+
+              <!-- Reading 1 -->
+              <div class="reading-block">
+                <div class="reading-block-header">
+                  <span id="bp-r1-title">🩺 ค่าที่วัดได้ — ครั้งที่ 1</span>
+                  <span id="bp-r1-badge" class="badge badge-neutral">-</span>
+                </div>
+                <div class="form-row-3">
+                  <div class="form-group">
+                    <label for="bp-sys">ความดันตัวบน (SYS)</label>
+                    <div class="input-unit">
+                      <input type="number" id="bp-sys" min="60" max="260" placeholder="เช่น 132" required />
+                      <span>mmHg</span>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="bp-dia">ความดันตัวล่าง (DIA)</label>
+                    <div class="input-unit">
+                      <input type="number" id="bp-dia" min="40" max="160" placeholder="เช่น 84" required />
+                      <span>mmHg</span>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="bp-pulse">ชีพจร (Pulse)</label>
+                    <div class="input-unit">
+                      <input type="number" id="bp-pulse" min="35" max="220" placeholder="เช่น 74" required />
+                      <span>ครั้ง/นาที</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 1-Minute Rest Timer + Reading 2 -->
+              <div id="bp-double-section" class="form-stack">
+                <div class="timer-bar" id="bp-timer-bar">
+                  <div class="timer-info">
+                    <span class="timer-label">⏱️ พักแขน 1 นาที ก่อนวัดครั้งที่ 2</span>
+                    <span id="bp-timer-status" class="muted-text">กดเริ่มจับเวลาหลังวัดครั้งที่ 1 เสร็จ</span>
+                  </div>
+                  <div class="timer-controls">
+                    <span id="bp-timer-display" class="timer-clock">01:00</span>
+                    <button type="button" id="btn-bp-timer-start" class="btn btn-primary btn-sm">▶️ เริ่มนับ 1 นาที</button>
+                    <button type="button" id="btn-bp-timer-reset" class="btn btn-outline btn-sm hidden">↺ รีเซ็ต</button>
+                  </div>
+                </div>
+
+                <div class="reading-block" id="bp-r2-block">
+                  <div class="reading-block-header">
+                    <span>🩺 ค่าที่วัดได้ — ครั้งที่ 2 (ห่าง 1 นาที)</span>
+                    <span id="bp-r2-badge" class="badge badge-neutral">-</span>
+                  </div>
+                  <div class="form-row-3">
+                    <div class="form-group">
+                      <label for="bp-sys-2">ตัวบน ครั้งที่ 2 (SYS)</label>
+                      <div class="input-unit">
+                        <input type="number" id="bp-sys-2" min="60" max="260" placeholder="เช่น 126" required />
+                        <span>mmHg</span>
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label for="bp-dia-2">ตัวล่าง ครั้งที่ 2 (DIA)</label>
+                      <div class="input-unit">
+                        <input type="number" id="bp-dia-2" min="40" max="160" placeholder="เช่น 80" required />
+                        <span>mmHg</span>
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label for="bp-pulse-2">ชีพจร ครั้งที่ 2</label>
+                      <div class="input-unit">
+                        <input type="number" id="bp-pulse-2" min="35" max="220" placeholder="เช่น 72" required />
+                        <span>ครั้ง/นาที</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="bp-avg-preview" class="avg-preview-box hidden">
+                  <div>
+                    <div class="muted-text">📊 ค่าเฉลี่ย 2 ครั้ง (ใช้บันทึกและส่งให้แพทย์)</div>
+                    <div class="avg-preview-val" id="bp-avg-text">-</div>
+                  </div>
+                  <span id="bp-avg-diff" class="muted-text"></span>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="bp-arm">แขนที่วัด / ท่าทาง</label>
+                  <select id="bp-arm">
+                    <option value="แขนซ้าย (นั่งพัก 5 นาที)">แขนซ้าย (นั่งพัก 5 นาที)</option>
+                    <option value="แขนขวา (นั่งพัก 5 นาที)">แขนขวา (นั่งพัก 5 นาที)</option>
+                    <option value="แขนซ้าย (วัดซ้ำครั้งที่ 2)">แขนซ้าย (วัดซ้ำครั้งที่ 2)</option>
+                    <option value="อื่นๆ">อื่นๆ</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="bp-symptom">อาการร่วม (ถ้ามี)</label>
+                  <select id="bp-symptom">
+                    <option value="ปกติ ไม่มีอาการ">ปกติ ไม่มีอาการ</option>
+                    <option value="เวียนศีรษะ / มึนหัว">เวียนศีรษะ / มึนหัว</option>
+                    <option value="ปวดศีรษะ / ตึงท้ายทอย">ปวดศีรษะ / ตึงท้ายทอย</option>
+                    <option value="ใจสั่น / เหนื่อยง่าย">ใจสั่น / เหนื่อยง่าย</option>
+                    <option value="หลังออกกำลังกาย / เดิน">หลังออกกำลังกาย / เดิน</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="bp-note">หมายเหตุเพิ่มเติม</label>
+                <input type="text" id="bp-note" placeholder="เช่น วัดก่อนกินยาความดัน, นอนน้อย, ทานเค็ม..." />
+              </div>
+
+              <div id="bp-alert-box" class="alert-box hidden"></div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg" id="bp-submit-btn">
+                  💾 บันทึกค่าความดัน
+                </button>
+                <button type="button" class="btn btn-ghost hidden" id="bp-cancel-edit">
+                  ยกเลิกการแก้ไข
+                </button>
+              </div>
+              <input type="hidden" id="bp-edit-id" value="" />
+            </form>
+          </div>
+
+          <!-- Right: Today Summary & Reference -->
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-header">
+                <h2>📊 สรุปล่าสุด &amp; ค่าเฉลี่ย 7 วัน</h2>
+                <span class="muted-text" id="bp-target-display">เป้าหมาย: &lt; 130/80</span>
+              </div>
+              <div class="kpi-grid" id="bp-overview-kpis">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>📝 บันทึกล่าสุด (5 ครั้งหลังสุด)</h2>
+                <button type="button" class="btn btn-link btn-sm" data-goto-tab="history">ดูทั้งหมด →</button>
+              </div>
+              <div id="bp-recent-list" class="recent-list">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <div class="card card-info">
+              <h3>ℹ️ เกณฑ์อ้างอิงความดันโลหิต</h3>
+              <ul class="ref-list">
+                <li><span class="dot dot-normal"></span> <strong>ปกติ:</strong> &lt; 120 / &lt; 80 mmHg</li>
+                <li><span class="dot dot-elevated"></span> <strong>ค่อนข้างสูง:</strong> 120–129 / &lt; 80 mmHg</li>
+                <li><span class="dot dot-high1"></span> <strong>สูงระดับ 1:</strong> 130–139 หรือ 80–89 mmHg</li>
+                <li><span class="dot dot-high2"></span> <strong>สูงระดับ 2:</strong> ≥ 140 หรือ ≥ 90 mmHg</li>
+                <li><span class="dot dot-crisis"></span> <strong>สูงวิกฤต:</strong> ≥ 180 หรือ ≥ 120 mmHg (ควรพบแพทย์ทันที)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: MEDICATIONS ==================== -->
+      <section id="tab-meds" class="tab-panel" role="tabpanel">
+        <div class="grid-two-col">
+          <!-- Left: Daily Checklist -->
+          <div class="card">
+            <div class="card-header">
+              <h2>💊 เช็กลิสต์การกินยาประจำวัน</h2>
+              <div class="date-switcher">
+                <button type="button" id="med-prev-day" class="btn btn-ghost btn-sm" aria-label="วันก่อนหน้า">◀</button>
+                <input type="date" id="med-log-date" />
+                <button type="button" id="med-next-day" class="btn btn-ghost btn-sm" aria-label="วันถัดไป">▶</button>
+              </div>
+            </div>
+
+            <div class="adherence-bar-wrap" id="med-day-progress">
+              <!-- Populated by JS -->
+            </div>
+
+            <div id="med-checklist-container" class="med-checklist">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Right: Manage Medication Regimen + Monthly Summary -->
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-header">
+                <h2>➕ เพิ่ม / จัดการรายการยาประจำ</h2>
+              </div>
+              <form id="med-regimen-form" class="form-stack">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="med-name">ชื่อยา</label>
+                    <input type="text" id="med-name" placeholder="เช่น Amlodipine หรือ Atorvastatin" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="med-dose">ขนาดยา / ปริมาณ</label>
+                    <input type="text" id="med-dose" placeholder="เช่น 5 mg (1 เม็ด)" required />
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="med-category">กลุ่มยา</label>
+                    <select id="med-category">
+                      <option value="bp">ยาลดความดันโลหิต</option>
+                      <option value="ldl">ยาลดไขมัน (LDL / Statin)</option>
+                      <option value="other">ยาอื่นๆ / วิตามิน</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="med-slot">เวลากินยา</label>
+                    <select id="med-slot">
+                      <option value="เช้า">🌅 เช้า</option>
+                      <option value="กลางวัน">☀️ กลางวัน</option>
+                      <option value="เย็น">🌇 เย็น</option>
+                      <option value="ก่อนนอน">🌙 ก่อนนอน</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="med-instruction">คำแนะนำ / วิธีทาน</label>
+                  <input type="text" id="med-instruction" placeholder="เช่น หลังอาหารเช้าทันที, ห้ามทานร่วมกับน้ำเกรปฟรุต" />
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary" id="med-save-btn">➕ เพิ่มในรายการยาประจำ</button>
+                  <button type="button" class="btn btn-ghost hidden" id="med-cancel-edit">ยกเลิก</button>
+                </div>
+                <input type="hidden" id="med-edit-id" value="" />
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>📋 รายการยาประจำของคุณ</h2>
+                <span class="muted-text" id="med-count-label">0 รายการ</span>
+              </div>
+              <div id="med-regimen-list" class="regimen-list">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: LDL & PROFILE ==================== -->
+      <section id="tab-ldl" class="tab-panel" role="tabpanel">
+        <div class="grid-two-col">
+          <!-- Left: Lab / LDL Form -->
+          <div class="card">
+            <div class="card-header">
+              <h2>🧪 บันทึกผลตรวจไขมันในเลือด (LDL / Lipid)</h2>
+            </div>
+            <form id="lab-form" class="form-stack">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="lab-date">วันที่ตรวจเลือด</label>
+                  <input type="date" id="lab-date" required />
+                </div>
+                <div class="form-group">
+                  <label for="lab-place">โรงพยาบาล / คลินิก</label>
+                  <input type="text" id="lab-place" placeholder="เช่น รพ.ประจำตัว / ตรวจสุขภาพประจำปี" />
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="lab-ldl"><strong>LDL-C (ไขมันเลว) *</strong></label>
+                  <div class="input-unit">
+                    <input type="number" id="lab-ldl" min="20" max="500" placeholder="เช่น 145" required />
+                    <span>mg/dL</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="lab-tc">Total Cholesterol (รวม)</label>
+                  <div class="input-unit">
+                    <input type="number" id="lab-tc" min="50" max="600" placeholder="เช่น 220" />
+                    <span>mg/dL</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="lab-hdl">HDL-C (ไขมันดี)</label>
+                  <div class="input-unit">
+                    <input type="number" id="lab-hdl" min="10" max="150" placeholder="เช่น 48" />
+                    <span>mg/dL</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="lab-tg">Triglycerides (ไตรกลีเซอไรด์)</label>
+                  <div class="input-unit">
+                    <input type="number" id="lab-tg" min="20" max="1500" placeholder="เช่น 150" />
+                    <span>mg/dL</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="lab-note">คำแนะนำแพทย์ / หมายเหตุผลเลือด</label>
+                <input type="text" id="lab-note" placeholder="เช่น แพทย์ปรับขนาดยา Statin, นัดเจาะเลือดซ้ำอีก 3 เดือน" />
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="lab-submit-btn">💾 บันทึกผลเลือด</button>
+                <button type="button" class="btn btn-ghost hidden" id="lab-cancel-edit">ยกเลิก</button>
+              </div>
+              <input type="hidden" id="lab-edit-id" value="" />
+            </form>
+
+            <hr class="divider" />
+            <div class="card-header">
+              <h3>ประวัติผลตรวจไขมันในเลือด</h3>
+            </div>
+            <div id="lab-history-list" class="recent-list">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Right: Patient Profile & Doctor Targets -->
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-header">
+                <h2>👤 ข้อมูลผู้ป่วย &amp; เป้าหมายการรักษา</h2>
+              </div>
+              <form id="profile-form" class="form-stack">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="prof-name">ชื่อ-นามสกุล (แสดงบนหัวรายงาน)</label>
+                    <input type="text" id="prof-name" placeholder="เช่น คุณสมชาย ใจดี" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-age">อายุ / เพศ</label>
+                    <input type="text" id="prof-age" placeholder="เช่น 52 ปี / ชาย" />
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="prof-hn">HN / รหัสผู้ป่วย (ถ้ามี)</label>
+                    <input type="text" id="prof-hn" placeholder="เช่น HN 123456/68" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-doctor">แพทย์ประจำตัว / โรงพยาบาล</label>
+                    <input type="text" id="prof-doctor" placeholder="เช่น นพ.วิชัย (รพ.รามาฯ)" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="prof-conditions">โรคประจำตัว / ภาวะที่ติดตาม</label>
+                  <input type="text" id="prof-conditions" value="ความดันโลหิตสูง, ไขมันในเลือด LDL สูง" />
+                </div>
+                <div class="form-row-3">
+                  <div class="form-group">
+                    <label for="prof-target-sys">เป้าหมาย SYS (&lt;)</label>
+                    <input type="number" id="prof-target-sys" min="90" max="180" value="130" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-target-dia">เป้าหมาย DIA (&lt;)</label>
+                    <input type="number" id="prof-target-dia" min="60" max="120" value="80" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-target-ldl">เป้าหมาย LDL (&lt;)</label>
+                    <input type="number" id="prof-target-ldl" min="40" max="190" value="100" />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary">💾 บันทึกข้อมูลส่วนตัว</button>
+              </form>
+            </div>
+
+            <div class="card card-info">
+              <h3>ℹ️ เกณฑ์ระดับไขมัน LDL (mg/dL)</h3>
+              <ul class="ref-list">
+                <li><span class="dot dot-normal"></span> <strong>เหมาะสมมาก:</strong> &lt; 100 mg/dL (กลุ่มเสี่ยงสูงแพทย์อาจตั้งเป้า &lt; 70)</li>
+                <li><span class="dot dot-elevated"></span> <strong>ค่อนข้างสูง:</strong> 100–129 mg/dL</li>
+                <li><span class="dot dot-high1"></span> <strong>สูง (Borderline High):</strong> 130–159 mg/dL</li>
+                <li><span class="dot dot-high2"></span> <strong>สูงมาก:</strong> 160–189 mg/dL</li>
+                <li><span class="dot dot-crisis"></span> <strong>สูงอันตราย:</strong> ≥ 190 mg/dL</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>☁️ เชื่อมต่อ &amp; บันทึกลง Google Sheets</h2>
+                <span id="gs-status-badge" class="badge badge-neutral">ยังไม่เชื่อมต่อ</span>
+              </div>
+              <p class="muted-text" style="margin-bottom: 12px;">
+                บันทึกประวัติความดัน การกินยา และผล LDL ขึ้น Google Sheets ส่วนตัวของคุณอัตโนมัติ และดึงข้อมูลข้ามเครื่องได้
+              </p>
+
+              <form id="gs-config-form" class="form-stack">
+                <div class="form-group">
+                  <label for="gs-webapp-url">Google Apps Script Web app URL</label>
+                  <input type="text" id="gs-webapp-url" placeholder="https://script.google.com/macros/s/.../exec" />
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="gs-secret">รหัสลับ Sync Secret (ถ้าตั้งไว้ในสคริปต์)</label>
+                    <input type="password" id="gs-secret" placeholder="เว้นว่างถ้าไม่ได้ตั้ง" />
+                  </div>
+                  <div class="form-group" style="justify-content:flex-end;">
+                    <label class="checkbox-pill" style="padding:9px 12px;">
+                      <input type="checkbox" id="gs-autosync" /> บันทึกขึ้น Sheets อัตโนมัติทุกครั้ง
+                    </label>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary btn-sm">💾 บันทึกการตั้งค่า</button>
+                  <button type="button" id="btn-gs-test" class="btn btn-outline btn-sm">🔌 ทดสอบการเชื่อมต่อ</button>
+                  <button type="button" id="btn-gs-push" class="btn btn-line btn-sm">⬆️ ส่งข้อมูลขึ้น Sheets เดี๋ยวนี้</button>
+                  <button type="button" id="btn-gs-pull" class="btn btn-outline btn-sm">⬇️ ดึงข้อมูลจาก Sheets</button>
+                </div>
+                <div id="gs-last-sync" class="muted-text"></div>
+              </form>
+
+              <details style="margin-top: 14px;">
+                <summary style="cursor:pointer;font-weight:700;color:var(--primary);font-size:0.92rem;">
+                  📖 วิธีตั้งค่า Google Sheets (ทำครั้งเดียว ~2 นาที)
+                </summary>
+                <ol style="margin:10px 0 0 20px;font-size:0.88rem;color:var(--text-secondary);line-height:1.65;">
+                  <li>เปิด <strong>sheets.google.com</strong> แล้วสร้างสเปรดชีตใหม่ (เช่น "บันทึกความดันของฉัน")</li>
+                  <li>คลิกเมนู <strong>ส่วนขยาย (Extensions) → Apps Script</strong></li>
+                  <li>เปิดไฟล์ <code>google-apps-script/Code.gs</code> ในโฟลเดอร์โปรเจกต์ คัดลอกโค้ดทั้งหมดไปวางแทนโค้ดเดิม แล้วกดบันทึก (Ctrl+S)</li>
+                  <li>กดปุ่ม <strong>Deploy → New deployment</strong> เลือกประเภท <strong>Web app</strong></li>
+                  <li>ตั้งค่า <em>Execute as:</em> <strong>Me</strong> และ <em>Who has access:</em> <strong>Anyone</strong> แล้วกด Deploy (อนุญาตสิทธิ์เข้าถึงชีตของตัวเอง)</li>
+                  <li>คัดลอก <strong>Web app URL</strong> ที่ได้มาวางในช่องด้านบน แล้วกด <strong>ทดสอบการเชื่อมต่อ</strong></li>
+                </ol>
+              </details>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>💾 สำรอง / กู้คืนข้อมูล (JSON)</h2>
+              </div>
+              <p class="muted-text" style="margin-bottom: 12px;">
+                ข้อมูลทั้งหมดเก็บอยู่ในเบราว์เซอร์เครื่องนี้ แนะนำสำรองไฟล์เก็บไว้เป็นระยะ
+              </p>
+              <div class="form-actions">
+                <button type="button" id="btn-backup-json" class="btn btn-outline">⬇️ ดาวน์โหลดไฟล์สำรอง (.json)</button>
+                <label class="btn btn-outline file-upload-btn">
+                  ⬆️ กู้คืนจากไฟล์
+                  <input type="file" id="input-restore-json" accept=".json" hidden />
+                </label>
+                <button type="button" id="btn-clear-all" class="btn btn-danger-ghost">🗑️ ล้างข้อมูลทั้งหมด</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: HISTORY & CHARTS ==================== -->
+      <section id="tab-history" class="tab-panel" role="tabpanel">
+        <!-- Filter Bar -->
+        <div class="card filter-card">
+          <div class="filter-bar">
+            <div class="filter-group">
+              <label for="hist-range">ช่วงเวลา:</label>
+              <select id="hist-range">
+                <option value="7">7 วันล่าสุด</option>
+                <option value="14">14 วันล่าสุด</option>
+                <option value="30" selected>30 วันล่าสุด</option>
+                <option value="90">90 วันล่าสุด</option>
+                <option value="all">ทั้งหมด</option>
+                <option value="custom">กำหนดเอง</option>
+              </select>
+            </div>
+            <div class="filter-group hidden" id="hist-custom-dates">
+              <input type="date" id="hist-start" />
+              <span>ถึง</span>
+              <input type="date" id="hist-end" />
+            </div>
+            <div class="filter-group">
+              <label for="hist-period">ช่วงวัน:</label>
+              <select id="hist-period">
+                <option value="all">ทั้งหมด (เช้า + เย็น)</option>
+                <option value="morning">เฉพาะช่วงเช้า</option>
+                <option value="evening">เฉพาะช่วงเย็น/ก่อนนอน</option>
+                <option value="other">ระหว่างวัน</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Summary -->
+        <div class="kpi-strip" id="hist-kpi-strip">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Charts -->
+        <div class="grid-two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>📈 กราฟแนวโน้มความดันโลหิต &amp; ชีพจร</h2>
+              <span class="muted-text">เส้นประ = เกณฑ์ 140/90 และ 120/80</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="bp-trend-chart" width="680" height="320"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>🧪 กราฟแนวโน้มไขมัน LDL &amp; ไขมันรวม</h2>
+              <span class="muted-text">หน่วย mg/dL</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="ldl-trend-chart" width="680" height="320"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- History Table -->
+        <div class="card">
+          <div class="card-header">
+            <h2>📋 ตารางประวัติการวัดความดัน &amp; การกินยา</h2>
+            <span class="muted-text" id="hist-row-count">0 รายการ</span>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table" id="hist-table">
+              <thead>
+                <tr>
+                  <th>วันที่ / เวลา</th>
+                  <th>ช่วงเวลา</th>
+                  <th>ความดัน (SYS/DIA)</th>
+                  <th>ชีพจร</th>
+                  <th>ระดับ</th>
+                  <th>ยาที่กินวันนั้น</th>
+                  <th>อาการ / หมายเหตุ</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="hist-table-body">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: EXPORT (IMAGE / PDF / LINE) ==================== -->
+      <section id="tab-export" class="tab-panel" role="tabpanel">
+        <!-- Export Config Header -->
+        <div class="card filter-card">
+          <div class="filter-bar">
+            <div class="filter-group">
+              <label for="exp-range">ช่วงข้อมูลรายงาน:</label>
+              <select id="exp-range">
+                <option value="7">7 วันล่าสุด</option>
+                <option value="14">14 วันล่าสุด</option>
+                <option value="30" selected>30 วันล่าสุด</option>
+                <option value="90">90 วันล่าสุด</option>
+                <option value="all">ทั้งหมด</option>
+                <option value="custom">กำหนดเอง</option>
+              </select>
+            </div>
+            <div class="filter-group hidden" id="exp-custom-dates">
+              <input type="date" id="exp-start" />
+              <span>ถึง</span>
+              <input type="date" id="exp-end" />
+            </div>
+            <div class="filter-toggles">
+              <label class="checkbox-pill"><input type="checkbox" id="exp-inc-profile" checked /> ข้อมูลผู้ป่วย</label>
+              <label class="checkbox-pill"><input type="checkbox" id="exp-inc-ldl" checked /> ผลไขมัน LDL</label>
+              <label class="checkbox-pill"><input type="checkbox" id="exp-inc-meds" checked /> การกินยา</label>
+              <label class="checkbox-pill"><input type="checkbox" id="exp-inc-daily" checked /> รายการรายวัน</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="export-grid">
+          <!-- Export 1: LINE Text -->
+          <div class="card">
+            <div class="card-header">
+              <h2>💬 ส่งออกเป็นข้อความสำหรับ LINE</h2>
+              <span class="badge badge-normal">พร้อมส่งแชท</span>
+            </div>
+            <p class="muted-text" style="margin-bottom: 10px;">
+              ข้อความสรุปอ่านง่าย เหมาะส่งให้แพทย์ประจำตัวหรือญาติทาง LINE (แก้ไขข้อความก่อนคัดลอกได้)
+            </p>
+            <textarea id="line-preview-text" class="line-textarea" rows="15"></textarea>
+            <div class="form-actions" style="margin-top: 12px;">
+              <button type="button" id="btn-copy-line" class="btn btn-line">
+                📋 คัดลอกข้อความส่ง LINE
+              </button>
+              <a id="btn-share-line-url" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+                💚 เปิดแชร์ในแอป LINE
+              </a>
+            </div>
+          </div>
+
+          <!-- Export 2 & 3: Image (PNG) & PDF -->
+          <div class="card">
+            <div class="card-header">
+              <h2>🖼️ รูปภาพ (.png) &amp; เอกสาร PDF (.pdf)</h2>
+              <span class="badge badge-info">สำหรับแพทย์ตรวจ</span>
+            </div>
+            <p class="muted-text" style="margin-bottom: 12px;">
+              สร้างใบสรุปความดัน กราฟแนวโน้ม ผล LDL ล่าสุด และสถิติการกินยาแบบทางการ
+            </p>
+
+            <div class="export-btn-group">
+              <button type="button" id="btn-download-png" class="btn btn-primary">
+                🖼️ ดาวน์โหลดรูปภาพ (.png)
+              </button>
+              <button type="button" id="btn-download-pdf" class="btn btn-danger">
+                📄 ดาวน์โหลดไฟล์ PDF (.pdf)
+              </button>
+              <button type="button" id="btn-print-pdf" class="btn btn-outline">
+                🖨️ พิมพ์ / Save PDF แบบเต็มหน้า
+              </button>
+            </div>
+
+            <div class="preview-header">
+              <span>ตัวอย่างหน้ารายงาน (หน้า 1)</span>
+              <span id="report-page-info" class="muted-text"></span>
+            </div>
+            <div class="report-preview-frame">
+              <canvas id="report-preview-canvas" width="1240" height="1754"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Print-Only Native Vector Report Container -->
+    <div id="print-report-area" class="print-only"></div>
+  </div>
+
+  <!-- Manage Profiles Modal -->
+  <div id="profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="profile-modal-title">👥 จัดการผู้ใช้งาน (หลายคนในเครื่องเดียว)</h3>
+        <button type="button" id="btn-close-profile-modal" class="icon-btn" aria-label="ปิด">✕</button>
+      </div>
+      <p class="muted-text" style="margin-bottom:12px;">
+        ข้อมูลความดัน ยา และผล LDL ของแต่ละคนจะแยกจากกัน สามารถตั้งรหัส PIN (ไม่บังคับ) เพื่อป้องกันการเปิดดูข้ามโปรไฟล์ได้
+      </p>
+
+      <div id="profiles-list-container" style="margin-bottom:16px;"></div>
+
+      <hr class="divider" />
+      <h4 style="margin-bottom:10px;font-size:0.98rem;">➕ เพิ่มผู้ใช้งานใหม่</h4>
+      <form id="new-profile-form" class="form-stack">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="new-user-label">ชื่อโปรไฟล์ (เช่น คุณแม่, พ่อ)</label>
+            <input type="text" id="new-user-label" placeholder="ระบุชื่อเรียก" required />
+          </div>
+          <div class="form-group">
+            <label for="new-user-pin">รหัส PIN 4 หลัก (ไม่บังคับ)</label>
+            <input type="password" id="new-user-pin" inputmode="numeric" maxlength="6" placeholder="เว้นว่างถ้าไม่ล็อก" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">➕ สร้างโปรไฟล์และสลับใช้งาน</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PIN Unlock Modal -->
+  <div id="pin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+    <div class="modal-card" style="max-width:380px;">
+      <div class="modal-header">
+        <h3 id="pin-modal-title">🔒 กรอกรหัส PIN เพื่อเข้าใช้งาน</h3>
+        <button type="button" id="btn-close-pin-modal" class="icon-btn" aria-label="ยกเลิก">✕</button>
+      </div>
+      <p id="pin-modal-desc" class="muted-text" style="margin-bottom:12px;"></p>
+      <form id="pin-unlock-form" class="form-stack">
+        <div class="form-group">
+          <label for="pin-unlock-input">รหัส PIN</label>
+          <input type="password" id="pin-unlock-input" inputmode="numeric" maxlength="6" placeholder="กรอกรหัส PIN" required />
+        </div>
+        <div id="pin-error-msg" class="alert-box danger hidden">รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่</div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" style="flex:1;">🔓 ปลดล็อก</button>
+          <button type="button" id="btn-cancel-pin" class="btn btn-outline">ยกเลิก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Scripts in dependency order (file:// compatible) -->
+  <script src="js/storage.js"></script>
+  <script src="js/medical.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/gsheets.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
