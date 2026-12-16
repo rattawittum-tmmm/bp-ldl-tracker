@@ -1502,17 +1502,7 @@
     });
   }
 
-  // ==================== DEMO DATA & BOOT ====================
-  function initDemoButton() {
-    $("btn-load-demo").addEventListener("click", function () {
-      if (appData.bpRecords.length > 0) {
-        if (!confirm("ต้องการโหลดข้อมูลตัวอย่าง (21 วัน + ผล LDL 3 ครั้ง) แทนที่ข้อมูลปัจจุบันใช่หรือไม่?")) return;
-      }
-      appData = Storage.generateDemoData();
-      saveAndRefresh();
-      showToast("โหลดข้อมูลตัวอย่างเรียบร้อย ลองดูกราฟและแท็บส่งออกได้เลย!");
-    });
-  }
+  // ==================== BOOT ====================
 
   function renderAll() {
     renderBPOverview();
@@ -1533,7 +1523,6 @@
     initGoogleSheetsSync();
     initHistoryTab();
     initExportTab();
-    initDemoButton();
     renderAll();
 
     autoPullFromSheets(false);
