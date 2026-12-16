@@ -3,21 +3,28 @@
 
   const GS_CONFIG_KEY = "bp_ldl_tracker_gsheets_v1";
 
+  const DEFAULT_GS_CONFIG = {
+    webAppUrl: "https://script.google.com/macros/s/AKfycbycDRuTRL-Mjkeud8c6snYGjF818K1AbNOr0A03TgvHIQfpDqCkEJkiXauYfYJ8LSfjlg/exec",
+    secret: "",
+    autoSync: true,
+    lastSyncedAt: ""
+  };
+
   function loadConfig() {
     try {
       const raw = localStorage.getItem(GS_CONFIG_KEY);
       if (!raw) {
-        return { webAppUrl: "", secret: "", autoSync: false, lastSyncedAt: "" };
+        return Object.assign({}, DEFAULT_GS_CONFIG);
       }
       const parsed = JSON.parse(raw);
       return {
-        webAppUrl: String(parsed.webAppUrl || "").trim(),
-        secret: String(parsed.secret || "").trim(),
-        autoSync: Boolean(parsed.autoSync),
+        webAppUrl: String(parsed.webAppUrl || DEFAULT_GS_CONFIG.webAppUrl).trim(),
+        secret: String(parsed.secret || DEFAULT_GS_CONFIG.secret).trim(),
+        autoSync: parsed.autoSync !== undefined ? Boolean(parsed.autoSync) : DEFAULT_GS_CONFIG.autoSync,
         lastSyncedAt: String(parsed.lastSyncedAt || "")
       };
     } catch (e) {
-      return { webAppUrl: "", secret: "", autoSync: false, lastSyncedAt: "" };
+      return Object.assign({}, DEFAULT_GS_CONFIG);
     }
   }
 
